@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html class="dark" lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SMC — Smapta Music Community</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "smc-dark": "#0a0c14",
+          "smc-card": "#121624",
+          "smc-border": "#1e2640",
+          "smc-cyan": "#00f2fe",
+          "smc-magenta": "#ff007f",
+          "smc-purple": "#a855f7",
+          "smc-yellow": "#fbbf24",
+          "smc-text": "#f1f5f9",
+          "smc-muted": "#64748b"
+        },
+        fontFamily: {
+          display: ["Montserrat", "sans-serif"],
+          body: ["Poppins", "sans-serif"],
+          mono: ["JetBrains Mono", "monospace"]
+        }
+      }
+    }
+  }
+</script>
+<style>
+  :root {
+    --bg-gradient: radial-gradient(circle at 50% 0%, #1a102f 0%, #0a0c14 70%);
+    --neon-glow-cyan: 0 0 20px rgba(0, 242, 254, 0.35);
+    --neon-glow-magenta: 0 0 20px rgba(255, 0, 127, 0.35);
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg-gradient);
+    background-attachment: fixed;
+    color: #f1f5f9;
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Decorative Stage Background Grid & Lights */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: 
+      radial-gradient(2px 2px at 20% 30%, #00f2fe, transparent),
+      radial-gradient(2px 2px at 80% 20%, #ff007f, transparent),
+      radial-gradient(3px 3px at 50% 70%, #a855f7, transparent),
+      radial-gradient(2px 2px at 70% 85%, #fbbf24, transparent);
+    background-size: 150% 150%;
+    animation: stageLights 20s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0.5;
+  }
+
+  @keyframes stageLights {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 100% 100%; }
+  }
+
+  .glass-panel {
+    background: rgba(18, 22, 36, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    border-radius: 20px;
+  }
+
+  .nav-tab {
+    position: relative;
+    padding: 12px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #94a3b8;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: transparent;
+    border-radius: 12px;
+    border: 1px solid transparent;
+  }
+  .nav-tab:hover {
+    color: #00f2fe;
+    background: rgba(0, 242, 254, 0.05);
+  }
+  .nav-tab.active {
+    color: white;
+    background: linear-gradient(135deg, #ff007f 0%, #7928ca 100%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: var(--neon-glow-magenta);
+  }
+
+  .rpg-bar-track {
+    height: 12px;
+    background: #0d111a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 99px;
+    overflow: hidden;
+    position: relative;
+  }
+  .rpg-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00f2fe 0%, #a855f7 50%, #ff007f 100%);
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.6);
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    border-radius: 99px;
+  }
+
+  .medallion {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-family: 'Montserrat', sans-serif;
+    position: relative;
+    border: 2px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .medallion-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #000; box-shadow: 0 0 15px rgba(251, 191, 36, 0.6); }
+  .medallion-2 { background: linear-gradient(135deg, #94a3b8, #cbd5e1); color: #000; box-shadow: 0 0 15px rgba(203, 213, 225, 0.5); }
+  .medallion-3 { background: linear-gradient(135deg, #b45309, #d97706); color: #fff; box-shadow: 0 0 15px rgba(217, 119, 6, 0.5); }
+
+  .avatar-frame {
+    position: relative;
+    padding: 4px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00f2fe, #ff007f);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+  }
+  .avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .lvl-stamp {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    background: #ff007f;
+    border: 2px solid #ffffff;
+    border-radius: 99px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 11px;
+    color: white;
+    box-shadow: 0 2px 8px rgba(255, 0, 127, 0.5);
+  }
+
+  /* Badge Role Styling */
+  .badge-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge-vokalis { background: rgba(255, 0, 127, 0.15); color: #ff4da6; border: 1px solid rgba(255, 0, 127, 0.4); }
+  .badge-gitaris { background: rgba(0, 242, 254, 0.15); color: #38ef7d; border: 1px solid rgba(0, 242, 254, 0.4); }
+  .badge-bassist { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
+  .badge-drummer { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+
+  input, select, textarea {
+    background: #0d111a !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    color: #f1f5f9 !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #00f2fe !important;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.3) !important;
+    outline: none !important;
+  }
+
+  .btn-rock {
+    background: linear-gradient(135deg, #ff007f 0%, #d90429 100%);
+    color: white;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    padding: 12px 24px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.2s;
+    box-shadow: var(--neon-glow-magenta);
+  }
+  .btn-rock:hover {
+    filter: brightness(1.15);
+    transform: translateY(-2px);
+  }
+  .btn-rock:active {
+    transform: translateY(1px);
+  }
+
+  .btn-secondary-rock {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(0, 242, 254, 0.4);
+    color: #00f2fe;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    transition: all 0.2s;
+  }
+  .btn-secondary-rock:hover {
+    background: rgba(0, 242, 254, 0.1);
+    border-color: #00f2fe;
+    transform: translateY(-2px);
+    box-shadow: var(--neon-glow-cyan);
+  }
+
+  .toast-levelup {
+    animation: levelUpPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid #00f2fe !important;
+    box-shadow: var(--neon-glow-cyan);
+  }
+
+  @keyframes levelUpPop {
+    0% { transform: scale(0.8); opacity: 0; }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #0a0c14; }
+  ::-webkit-scrollbar-thumb { background: #1e2640; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #ff007f; }
+</style>
+</head>
+<body class="p-4 md:p-8">
+
+<div class="max-w-6xl mx-auto relative">
+  <!-- HEADER & COOL SMC LOGO -->
+  <header class="flex flex-col md:flex-row items-center justify-between gap-6 mb-10 pb-8 border-b border-slate-800/80 relative z-10">
+    <div class="flex items-center gap-5">
+      <!-- Cool Custom SVG Logo for SMC -->
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-smc-magenta via-smc-purple to-smc-cyan p-[2px] shadow-[0_0_25px_rgba(255,0,127,0.4)]">
+        <div class="w-full h-full bg-smc-dark rounded-2xl flex items-center justify-center relative overflow-hidden">
+          <div class="absolute inset-0 bg-gradient-to-t from-smc-magenta/20 to-transparent"></div>
+          <span class="material-symbols-outlined text-3xl text-smc-cyan font-black">graphic_eq</span>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-display text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-smc-cyan drop-shadow-sm tracking-tight">
+            SMC
+          </h1>
+          <span class="bg-smc-magenta/20 text-smc-magenta border border-smc-magenta/40 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest">Official</span>
+        </div>
+        <p class="text-xs md:text-sm text-smc-muted font-semibold tracking-wider uppercase mt-0.5">SMAPTA MUSIC COMMUNITY</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <div class="px-5 py-2.5 bg-smc-card border border-slate-700/60 rounded-full text-smc-cyan text-xs font-bold tracking-widest uppercase shadow-inner flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-smc-cyan animate-ping"></span>
+        ✨ Stage Level & Quest System
+      </div>
+      <div id="auth-zone"></div>
+    </div>
+  </header>
+
+  <!-- LOGIN MODAL (ADMIN ONLY) -->
+  <div id="login-modal" class="fixed inset-0 z-[998] hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-panel p-8 w-full max-w-sm">
+      <h3 class="font-display text-xl font-extrabold text-white mb-1">Login Admin</h3>
+      <p class="text-xs text-smc-muted mb-6">Hanya admin SMC yang dapat masuk untuk mengelola data.</p>
+      <div class="space-y-4">
+        <input type="email" id="login-email" placeholder="Email admin" class="w-full">
+        <input type="password" id="login-password" placeholder="Password" class="w-full">
+        <div id="login-error" class="text-xs text-rose-400 font-semibold hidden"></div>
+        <button class="btn-rock w-full" onclick="doLogin()">MASUK</button>
+        <button class="btn-secondary-rock w-full text-xs" onclick="closeLoginModal()">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="flex overflow-x-auto gap-3 mb-10 no-scrollbar relative z-10" id="tabs">
+    <button class="nav-tab flex-1 md:flex-none active" data-tab="dashboard">🏆 TOP GLOBAL</button>
+    <button class="nav-tab flex-1 md:flex-none" data-tab="siswa">🎸 PERSONIL (ANGGOTA)</button>
+    <button class="nav-tab flex-1 md:flex-none" data-tab="misi">📜 DAFTAR QUEST</button>
+    <button class="nav-tab flex-1 md:flex-none" data-tab="beri">✨ BERI XP / POIN</button>
+    <button class="nav-tab flex-1 md:flex-none" data-tab="riwayat">📖 RIWAYAT</button>
+  </nav>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="relative z-10" id="content"></main>
+
+  <footer class="mt-20 text-center relative z-10 pb-8">
+    <p class="text-[11px] text-smc-muted font-bold uppercase tracking-widest">
+      SMC — Smapta Music Community • Rocking the Stage with Passion
+    </p>
+  </footer>
+</div>
+
+<!-- TOAST ZONE -->
+<div class="fixed top-6 right-6 z-[999] flex flex-col gap-4" id="toast-zone"></div>
+
+<script>
+/* ============================================================
+   KONFIGURASI SUPABASE — ISI DENGAN DATA PROJECT ANDA SENDIRI
+   (Project Settings > API di dashboard Supabase)
+   ============================================================ */
+const SUPABASE_URL = 'https://mkwqkyxvxdlzhhzeqcds.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rd3FreXh2eGRsemhoemVxY2RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDY1ODMsImV4cCI6MjEwMDgyMjU4M30.3YQx4vKFlxA-fdkPJOEBXFtBjLQpxIxOpkXlncUiCeM';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let isAdmin = false;
+
+function renderAuthZone(){
+  const zone = document.getElementById('auth-zone');
+  if(isAdmin){
+    zone.innerHTML = `
+      <div class="flex items-center gap-2">
+        <span class="px-4 py-2.5 bg-smc-magenta/15 border border-smc-magenta/40 rounded-full text-smc-magenta text-xs font-bold uppercase tracking-widest">👤 Admin Mode</span>
+        <button class="px-4 py-2.5 bg-smc-card border border-slate-700/60 rounded-full text-slate-300 text-xs font-bold uppercase tracking-widest hover:text-rose-400 transition-colors" onclick="doLogout()">Logout</button>
+      </div>`;
+  } else {
+    zone.innerHTML = `
+      <button class="px-4 py-2.5 bg-smc-card border border-slate-700/60 rounded-full text-slate-300 text-xs font-bold uppercase tracking-widest hover:text-smc-cyan transition-colors" onclick="openLoginModal()">🔐 Login Admin</button>`;
+  }
+}
+
+function openLoginModal(){
+  document.getElementById('login-error').classList.add('hidden');
+  document.getElementById('login-modal').classList.remove('hidden');
+  document.getElementById('login-modal').classList.add('flex');
+}
+function closeLoginModal(){
+  document.getElementById('login-modal').classList.add('hidden');
+  document.getElementById('login-modal').classList.remove('flex');
+}
+
+async function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.classList.add('hidden');
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if(error){
+    errEl.textContent = 'Login gagal: email atau password salah.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  closeLoginModal();
+}
+
+async function doLogout(){
+  await supabase.auth.signOut();
+}
+
+supabase.auth.onAuthStateChange(async (_event, session) => {
+  isAdmin = !!session;
+  renderAuthZone();
+  await loadAll();
+  render();
+});
+
+const STORAGE_KEYS = { students: 'smc:students', quests: 'smc:quests', logs: 'smc:logs' };
+
+// MUSIC-THEMED LEVEL TITLES
+const LEVELS = [
+  {level:1, title:'Audition Rookie', sub:'Anggota Pemula', xpNeeded:0},
+  {level:2, title:'Garage Jammer', sub:'Pemain Studio', xpNeeded:50},
+  {level:3, title:'Backstage Crew', sub:'Tim Panggung', xpNeeded:120},
+  {level:4, title:'Street Busker', sub:'Pemusik Jalanan', xpNeeded:210},
+  {level:5, title:'Club Performer', sub:'Pemain Cafe & Gig', xpNeeded:320},
+  {level:6, title:'Rhythm Keeper', sub:'Penjaga Nada', xpNeeded:450},
+  {level:7, title:'Session Musician', sub:'Pemusik Sesi Pro', xpNeeded:600},
+  {level:8, title:'Indie Stage Hero', sub:'Bintang Panggung Indie', xpNeeded:770},
+  {level:9, title:'Band Leader', sub:'Pemimpin Ensemble', xpNeeded:960},
+  {level:10, title:'Sound Architect', sub:'Perancang Audio', xpNeeded:1170},
+  {level:11, title:'Stage Virtuoso', sub:'Penampil Handal', xpNeeded:1400},
+  {level:12, title:'Chart Topper', sub:'Pencetak Hit', xpNeeded:1650},
+  {level:13, title:'Festival Headliner', sub:'Bintang Utama Festival', xpNeeded:1920},
+  {level:14, title:'Gold Record Artist', sub:'Peraih Piringan Emas', xpNeeded:2210},
+  {level:15, title:'Platinum Hitmaker', sub:'Produser Platinum', xpNeeded:2520},
+  {level:16, title:'Music Virtuoso', sub:'Maestro Musik', xpNeeded:2850},
+  {level:17, title:'Rock Icon', sub:'Ikon Panggung', xpNeeded:3200},
+  {level:18, title:'Stadium Legend', sub:'Legenda Stadion', xpNeeded:3570},
+  {level:19, title:'Hall of Famer', sub:'Musisi Legendaris', xpNeeded:3960},
+  {level:20, title:'SMC Grand Maestro', sub:'Dewa Musik SMC', xpNeeded:4370},
+];
+
+function levelBeyond(n){ return 4370 + (n-20)*500; }
+
+function getLevelInfo(xp){
+  let idx = 0;
+  for(let i=0; i<LEVELS.length; i++){ if(xp >= LEVELS[i].xpNeeded) idx = i; }
+  const current = LEVELS[idx];
+  let nextXp;
+  if(idx+1 < LEVELS.length){ nextXp = LEVELS[idx+1].xpNeeded; }
+  else { nextXp = levelBeyond(current.level+1); }
+  const span = nextXp - current.xpNeeded;
+  const into = xp - current.xpNeeded;
+  const frac = span > 0 ? Math.min(1, into/span) : 1;
+  return { level: current.level, title: current.title, sub: current.sub, xpNeeded: current.xpNeeded, nextXp, frac, xp };
+}
+
+// DEFAULT MUSIC QUESTS ACCORDING TO CLASSIFICATION
+const DEFAULT_QUESTS = [
+  // Vokalis
+  {name:'Pemanasan Vokal (Warm-Up) 10 Menit', cat:'vokalis', xp:10},
+  {name:'Latihan Control Pitch & Olah Napas', cat:'vokalis', xp:15},
+  {name:'Kuasai High Notes / Falsetto Lagu Rock', cat:'vokalis', xp:25},
+  {name:'Perform Solo Vokal saat Jamming', cat:'vokalis', xp:35},
+  
+  // Gitaris
+  {name:'Hafal Chord Mayor & Minor Dasar', cat:'gitaris', xp:10},
+  {name:'Latihan Fingerpicking & Barre Chords', cat:'gitaris', xp:15},
+  {name:'Melodi Guitar Solo 16 Bars', cat:'gitaris', xp:25},
+  {name:'Improvisasi Scale Pentatonic', cat:'gitaris', xp:35},
+
+  // Bassist
+  {name:'Groove & Keeping Metronom 100 BPM', cat:'bassist', xp:10},
+  {name:'Walking Bassline 12-Bar Blues', cat:'bassist', xp:15},
+  {name:'Kuasai Teknik Slap & Pop Bass', cat:'bassist', xp:25},
+  {name:'Interlock Rhythm sempurna dengan Drummer', cat:'bassist', xp:35},
+
+  // Drummer
+  {name:'Rudiment Dasar (Single & Double Stroke)', cat:'drummer', xp:10},
+  {name:'Tempo Endurance 120 BPM (5 Menit)', cat:'drummer', xp:15},
+  {name:'Variasi Drum Fill-in 8 Bars', cat:'drummer', xp:25},
+  {name:'Kuasai Beat Odd Time Signature (5/4 atau 7/8)', cat:'drummer', xp:40},
+
+  // Umums / Ensemble
+  {name:'Hadir Tepat Waktu Latihan Rutin SMC', cat:'umum', xp:15},
+  {name:'Perform Ensemble Band di Acara Sekolah', cat:'umum', xp:50}
+];
+
+let students = [];
+let quests = [];
+let logs = [];
+let activeTab = 'dashboard';
+let dashboardFilterRole = 'semua';
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+
+function requireAdmin(){
+  if(!isAdmin){ toast('Akses Ditolak', 'Hanya admin yang bisa melakukan aksi ini. Silakan login dulu.', false); return false; }
+  return true;
+}
+
+async function loadAll(){
+  const [{ data: s, error: e1 }, { data: q, error: e2 }, { data: l, error: e3 }] = await Promise.all([
+    supabase.from('students').select('*').order('name'),
+    supabase.from('quests').select('*').order('cat'),
+    supabase.from('logs').select('*')
+  ]);
+
+  if(e1 || e2 || e3){
+    toast('Koneksi Gagal', 'Tidak bisa memuat data dari server. Cek konfigurasi Supabase.', false);
+    console.error(e1, e2, e3);
+    students = []; quests = []; logs = [];
+    return;
+  }
+
+  students = (s || []).map(r => ({ id: r.id, name: r.name, role: r.role, photo: r.photo }));
+  quests = (q || []).map(r => ({ id: r.id, name: r.name, cat: r.cat, xp: r.xp }));
+  logs = (l || []).map(r => ({ id: r.id, studentId: r.student_id, questId: r.quest_id, questName: r.quest_name, xp: r.xp, date: r.date }));
+}
+
+function totalXp(studentId){
+  return logs.filter(l => l.studentId === studentId).reduce((a,b) => a + b.xp, 0);
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML;
+}
+
+function getRoleBadgeHtml(role){
+  switch(role){
+    case 'vokalis': return `<span class="badge-role badge-vokalis"><span class="material-symbols-outlined text-xs">mic</span> Vokalis</span>`;
+    case 'gitaris': return `<span class="badge-role badge-gitaris"><span class="material-symbols-outlined text-xs">album</span> Gitaris</span>`;
+    case 'bassist': return `<span class="badge-role badge-bassist"><span class="material-symbols-outlined text-xs">graphic_eq</span> Bassist</span>`;
+    case 'drummer': return `<span class="badge-role badge-drummer"><span class="material-symbols-outlined text-xs">equalizer</span> Drummer</span>`;
+    default: return `<span class="badge-role bg-slate-800 text-slate-300">Musisi</span>`;
+  }
+}
+
+function toast(title, body, isLevelUp){
+  const zone = document.getElementById('toast-zone');
+  const el = document.createElement('div');
+  el.className = `glass-panel p-5 min-w-[300px] shadow-2xl transition-all duration-500 ${isLevelUp ? 'toast-levelup bg-smc-card' : 'border-slate-700'}`;
+  el.innerHTML = `
+    <div class="flex items-center gap-3">
+      <div class="${isLevelUp ? 'text-smc-cyan animate-bounce' : 'text-smc-magenta'}">
+        <span class="material-symbols-outlined text-2xl">${isLevelUp ? 'queue_music' : 'verified'}</span>
+      </div>
+      <div>
+        <div class="font-display font-bold text-base leading-tight text-white">${escapeHtml(title)}</div>
+        <div class="text-xs text-smc-muted font-medium mt-1">${escapeHtml(body)}</div>
+      </div>
+    </div>`;
+  zone.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateY(-10px) scale(0.9)'; setTimeout(()=>el.remove(), 500); }, 4000);
+}
+
+function initials(name){
+  return name.trim().split(/\s+/).slice(0,2).map(w => w[0] || '').join('').toUpperCase();
+}
+
+function avatarHtml(student, xp, size){
+  const info = getLevelInfo(xp);
+  const inner = student.photo
+    ? `<img src="${student.photo}" alt="" class="avatar-img">`
+    : `<div class="w-full h-full rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center font-display font-bold text-smc-cyan text-sm">${escapeHtml(initials(student.name))}</div>`;
+  return `
+    <div class="avatar-frame shrink-0" style="width:${size}px;height:${size}px;" ${isAdmin ? `onclick="triggerPhotoUpload('${student.id}')"` : ''}>
+      <div class="relative w-full h-full ${isAdmin ? 'cursor-pointer' : ''} group">
+        ${inner}
+        ${isAdmin ? `<div class="absolute inset-0 bg-smc-magenta/40 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+           <span class="material-symbols-outlined text-white text-lg">photo_camera</span>
+        </div>` : ''}
+        <div class="lvl-stamp">${info.level}</div>
+      </div>
+    </div>
+    <input type="file" accept="image/*" id="photo-input-${student.id}" style="display:none" onchange="handlePhotoChange('${student.id}', this)">`;
+}
+
+function triggerPhotoUpload(id){ if(!requireAdmin()) return; document.getElementById('photo-input-' + id)?.click(); }
+
+async function handlePhotoChange(id, inputEl){
+  if(!requireAdmin()) return;
+  const file = inputEl.files?.[0];
+  if(!file) return;
+  const student = students.find(s => s.id === id);
+  if(!student) return;
+  try{
+    const dataUrl = await compressImageFile(file);
+    const { error } = await supabase.from('students').update({ photo: dataUrl }).eq('id', id);
+    if(error){ toast('Error', 'Gagal menyimpan foto ke server.', false); console.error(error); return; }
+    student.photo = dataUrl;
+    render();
+    toast('Foto Diperbarui', `Foto personil ${student.name} berhasil disimpan!`, false);
+  }catch(e){ toast('Error', 'Gagal memproses foto.', false); }
+}
+
+function compressImageFile(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 320;
+        let w = img.width, h = img.height;
+        if(w > h){ if(w > maxDim){ h = Math.round(h*maxDim/w); w = maxDim; } }
+        else { if(h > maxDim){ w = Math.round(w*maxDim/h); h = maxDim; } }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------- RENDER: DASHBOARD (TOP GLOBAL) ---------- */
+function renderDashboard(){
+  let filtered = [...students];
+  if(dashboardFilterRole !== 'semua'){
+    filtered = filtered.filter(s => s.role === dashboardFilterRole);
+  }
+  const sorted = filtered.sort((a,b) => totalXp(b.id) - totalXp(a.id));
+
+  let rows = '';
+  if(sorted.length === 0){
+    rows = `<div class="text-center py-20 text-smc-muted font-medium italic">Belum ada personil terdaftar untuk kategori ini...</div>`;
+  } else {
+    sorted.forEach((st, i) => {
+      const xp = totalXp(st.id);
+      const info = getLevelInfo(xp);
+      const medalClass = i === 0 ? 'medallion-1' : i === 1 ? 'medallion-2' : i === 2 ? 'medallion-3' : '';
+      rows += `
+        <div class="flex items-center gap-4 sm:gap-6 p-4 sm:p-5 border-b border-slate-800/80 hover:bg-slate-800/20 transition-all group">
+          <div class="w-10 flex justify-center shrink-0">
+             ${i < 3 ? `<div class="medallion ${medalClass}">${i+1}</div>` : `<div class="mono text-smc-muted text-lg font-bold">${i+1}</div>`}
+          </div>
+          ${avatarHtml(st, xp, 58)}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-display font-bold text-base sm:text-lg text-white group-hover:text-smc-cyan transition-colors truncate">${escapeHtml(st.name)}</span>
+              ${getRoleBadgeHtml(st.role)}
+            </div>
+            <div class="text-xs text-smc-magenta font-bold uppercase tracking-wider mt-1">${info.title} <span class="text-slate-600 font-normal">|</span> <span class="text-slate-400 font-normal">${info.sub}</span></div>
+            <div class="rpg-bar-track mt-2 max-w-md">
+              <div class="rpg-bar-fill" style="width:${(info.frac*100).toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="mono text-xl sm:text-2xl font-extrabold text-smc-cyan drop-shadow-sm">${xp} <span class="text-xs text-smc-muted">XP</span></div>
+            <div class="mono text-[10px] text-smc-muted font-semibold uppercase mt-0.5">Target: ${info.nextXp}</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  return `
+    <section class="glass-panel overflow-hidden">
+      <div class="p-6 sm:p-8 border-b border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-3">
+            <span class="material-symbols-outlined text-smc-yellow text-3xl">workspace_premium</span>
+            Papan Peringkat Top Global SMC
+          </h2>
+          <p class="text-xs text-smc-muted mt-1 uppercase font-semibold tracking-wider">Urutan Personil Terbaik Berdasarkan Poin XP Terkumpul</p>
+        </div>
+
+        <!-- Role Filter Buttons -->
+        <div class="flex flex-wrap gap-1.5 bg-slate-900/80 p-1.5 rounded-xl border border-slate-800">
+          <button onclick="setDashboardFilter('semua')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${dashboardFilterRole === 'semua' ? 'bg-smc-cyan text-black shadow-sm' : 'text-slate-400 hover:text-white'}">Semua</button>
+          <button onclick="setDashboardFilter('vokalis')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${dashboardFilterRole === 'vokalis' ? 'bg-smc-magenta text-white shadow-sm' : 'text-slate-400 hover:text-white'}">🎤 Vokal</button>
+          <button onclick="setDashboardFilter('gitaris')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${dashboardFilterRole === 'gitaris' ? 'bg-emerald-400 text-black shadow-sm' : 'text-slate-400 hover:text-white'}">🎸 Gitar</button>
+          <button onclick="setDashboardFilter('bassist')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${dashboardFilterRole === 'bassist' ? 'bg-smc-yellow text-black shadow-sm' : 'text-slate-400 hover:text-white'}">🎸 Bass</button>
+          <button onclick="setDashboardFilter('drummer')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${dashboardFilterRole === 'drummer' ? 'bg-smc-purple text-white shadow-sm' : 'text-slate-400 hover:text-white'}">🥁 Drum</button>
+        </div>
+      </div>
+      <div class="flex flex-col divide-y divide-slate-800/40">${rows}</div>
+    </section>`;
+}
+
+function setDashboardFilter(role){
+  dashboardFilterRole = role;
+  render();
+}
+
+/* ---------- RENDER: SISWA / PERSONIL ---------- */
+function renderSiswa(){
+  let cards = '';
+  if(students.length === 0){
+    cards = `<div class="text-center py-20 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800 text-smc-muted font-medium italic">Belum ada personil yang terdaftar. Yuk daftarkan anggota band!</div>`;
+  } else {
+    cards = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">`;
+    students.forEach(st => {
+      const xp = totalXp(st.id);
+      const info = getLevelInfo(xp);
+      cards += `
+        <div class="glass-panel p-6 text-center group hover:border-smc-cyan/40 transition-all duration-300 relative">
+          ${isAdmin ? `<button class="absolute top-4 right-4 p-1.5 text-slate-500 hover:text-rose-500 transition-colors" title="Hapus Personil" onclick="deleteStudent('${st.id}')">
+            <span class="material-symbols-outlined text-xl">delete</span>
+          </button>` : ''}
+          <div class="flex justify-center mb-4">
+            ${avatarHtml(st, xp, 90)}
+          </div>
+          <div class="font-display font-bold text-lg text-white truncate">${escapeHtml(st.name)}</div>
+          <div class="mt-1 mb-3">${getRoleBadgeHtml(st.role)}</div>
+          <div class="text-xs text-smc-cyan font-bold uppercase tracking-wider mb-4">${info.title}</div>
+          <div class="rpg-bar-track mb-2">
+            <div class="rpg-bar-fill" style="width:${(info.frac*100).toFixed(1)}%"></div>
+          </div>
+          <div class="mono text-xs font-semibold text-slate-400">${xp} / ${info.nextXp} XP</div>
+        </div>`;
+    });
+    cards += `</div>`;
+  }
+
+  const formPanel = isAdmin ? `
+      <!-- Form Input Personil Baru -->
+      <div class="lg:col-span-1 glass-panel p-6 sm:p-8 h-fit">
+        <h2 class="font-display text-2xl font-extrabold text-white mb-2 flex items-center gap-2">
+          <span class="material-symbols-outlined text-smc-cyan">person_add</span>
+          Pendaftaran Personil
+        </h2>
+        <p class="text-xs text-smc-muted font-medium mb-6 leading-relaxed">Tambahkan anggota SMC berdasarkan instrumen / vokal mereka.</p>
+        
+        <div class="space-y-5">
+          <div class="space-y-2">
+            <label class="text-[10px] font-bold text-smc-cyan uppercase tracking-widest">Nama Lengkap</label>
+            <input type="text" id="single-name" placeholder="Nama Anggota" class="w-full">
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-[10px] font-bold text-smc-cyan uppercase tracking-widest">Klasifikasi Personil</label>
+            <select id="single-role" class="w-full">
+              <option value="vokalis">🎤 Vokalis</option>
+              <option value="gitaris">🎸 Gitaris</option>
+              <option value="bassist">🎸 Bassist</option>
+              <option value="drummer">🥁 Drummer</option>
+            </select>
+          </div>
+
+          <button class="btn-rock w-full mt-2" onclick="addSingleStudent()">DAFTARKAN PERSONIL ✨</button>
+
+          <hr class="border-slate-800 my-6">
+
+          <div class="space-y-2">
+            <label class="text-[10px] font-bold text-smc-muted uppercase tracking-widest">Input Massal (1 Nama Per Baris)</label>
+            <textarea id="bulk-names" placeholder="Nama Personil 1&#10;Nama Personil 2&#10;Nama Personil 3..." class="w-full min-h-[110px] text-xs"></textarea>
+            <select id="bulk-role" class="w-full text-xs mt-2">
+              <option value="vokalis">Set Semua sebagai Vokalis</option>
+              <option value="gitaris" selected>Set Semua sebagai Gitaris</option>
+              <option value="bassist">Set Semua sebagai Bassist</option>
+              <option value="drummer">Set Semua sebagai Drummer</option>
+            </select>
+          </div>
+          <button class="btn-secondary-rock w-full text-xs" onclick="addBulkStudents()">DAFTARKAN MASSAL</button>
+        </div>
+      </div>` : '';
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      ${formPanel}
+      <!-- Katalog Personil -->
+      <div class="${isAdmin ? 'lg:col-span-2' : 'lg:col-span-3'}">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="font-display text-2xl font-extrabold text-white">Daftar Personil SMC (${students.length})</h2>
+        </div>
+        ${cards}
+      </div>
+    </div>`;
+}
+
+async function addSingleStudent(){
+  if(!requireAdmin()) return;
+  const inputName = document.getElementById('single-name');
+  const selectRole = document.getElementById('single-role');
+  const name = inputName.value.trim();
+  const role = selectRole.value;
+  if(!name) return;
+  const row = {id: uid(), name, role};
+  const { error } = await supabase.from('students').insert(row);
+  if(error){ toast('Gagal', 'Tidak bisa menyimpan personil.', false); console.error(error); return; }
+  students.push(row);
+  inputName.value = '';
+  render();
+  toast('Personil Ditambahkan', `${name} resmi bergabung sebagai ${role}!`, false);
+}
+
+async function addBulkStudents(){
+  if(!requireAdmin()) return;
+  const ta = document.getElementById('bulk-names');
+  const role = document.getElementById('bulk-role').value;
+  const names = ta.value.split('\n').map(n => n.trim()).filter(Boolean);
+  if(names.length === 0) return;
+  const rows = names.map(name => ({id: uid(), name, role}));
+  const { error } = await supabase.from('students').insert(rows);
+  if(error){ toast('Gagal', 'Tidak bisa menyimpan personil massal.', false); console.error(error); return; }
+  students.push(...rows);
+  ta.value = '';
+  render();
+  toast('Massal Berhasil', `${names.length} personil berhasil didaftarkan!`, false);
+}
+
+async function deleteStudent(id){
+  if(!requireAdmin()) return;
+  if(!confirm('Hapus personil ini dari SMC? Semua riwayat XP akan terhapus.')) return;
+  const { error } = await supabase.from('students').delete().eq('id', id);
+  if(error){ toast('Gagal', 'Tidak bisa menghapus personil.', false); console.error(error); return; }
+  students = students.filter(s => s.id !== id);
+  logs = logs.filter(l => l.studentId !== id);
+  render();
+}
+
+/* ---------- RENDER: DAFTAR MISI / QUEST ---------- */
+function renderMisi(){
+  let rows = '';
+  if(quests.length === 0){
+    rows = `<div class="text-center py-12 text-smc-muted italic font-medium">Belum ada quest diterbitkan...</div>`;
+  } else {
+    const byCat = {};
+    quests.forEach(q => { (byCat[q.cat] = byCat[q.cat] || []).push(q); });
+    
+    Object.keys(byCat).forEach(cat => {
+      let catLabel = cat.toUpperCase();
+      let catBadge = getRoleBadgeHtml(cat);
+      if(cat === 'umum') catBadge = `<span class="badge-role bg-slate-800 text-slate-200">Ensemble & Umum</span>`;
+
+      rows += `<div class="px-6 py-3 bg-slate-900/60 text-xs font-bold tracking-widest text-smc-cyan uppercase flex items-center justify-between border-y border-slate-800">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-base">music_note</span>
+                  <span>Kategori: ${catLabel}</span>
+                </div>
+                ${catBadge}
+               </div>`;
+
+      byCat[cat].forEach(q => {
+        rows += `
+          <div class="flex items-center gap-4 px-6 py-4 border-b border-slate-800/40 hover:bg-slate-800/20 transition-colors group">
+            <div class="flex-1">
+              <div class="text-white font-bold text-base">${escapeHtml(q.name)}</div>
+            </div>
+            <div class="mono font-extrabold text-smc-cyan text-lg">+${q.xp} XP</div>
+            ${isAdmin ? `<button class="p-1.5 text-slate-500 hover:text-rose-500 transition-colors" onclick="deleteQuest('${q.id}')">
+              <span class="material-symbols-outlined text-lg">delete</span>
+            </button>` : ''}
+          </div>`;
+      });
+    });
+  }
+
+  const formPanel = isAdmin ? `
+      <!-- Form Buat Misi Baru -->
+      <div class="glass-panel p-6 sm:p-8 h-fit">
+        <h2 class="font-display text-2xl font-extrabold text-white mb-2 flex items-center gap-2">
+          <span class="material-symbols-outlined text-smc-magenta">add_task</span>
+          Buat Quest Baru
+        </h2>
+        <p class="text-xs text-smc-muted font-medium mb-6">Tambahkan tantangan latihan sesuai peran personil.</p>
+        
+        <div class="space-y-4">
+          <div class="space-y-1">
+             <label class="text-[10px] font-bold text-smc-magenta uppercase tracking-widest">Judul Quest</label>
+             <input type="text" id="quest-name" placeholder="Contoh: Solo Gitar 8 Bar" class="w-full">
+          </div>
+
+          <div class="space-y-1">
+             <label class="text-[10px] font-bold text-smc-magenta uppercase tracking-widest">Klasifikasi Peran</label>
+             <select id="quest-cat" class="w-full">
+               <option value="vokalis">Khusus Vokalis 🎤</option>
+               <option value="gitaris">Khusus Gitaris 🎸</option>
+               <option value="bassist">Khusus Bassist 🎸</option>
+               <option value="drummer">Khusus Drummer 🥁</option>
+               <option value="umum">Umum / Semua Personil 🎼</option>
+             </select>
+          </div>
+
+          <div class="space-y-1">
+             <label class="text-[10px] font-bold text-smc-magenta uppercase tracking-widest">Imbalan XP</label>
+             <input type="number" id="quest-xp" placeholder="Nilai XP" class="w-full" value="20">
+          </div>
+
+          <button class="btn-rock w-full mt-2" onclick="addQuest()">TERBITKAN QUEST ✨</button>
+        </div>
+      </div>` : '';
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      ${formPanel}
+      <!-- Daftar Quest -->
+      <div class="${isAdmin ? 'lg:col-span-2' : 'lg:col-span-3'} glass-panel overflow-hidden">
+        <div class="p-6 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
+           <h2 class="font-display text-2xl font-extrabold text-white">Gulungan Quest SMC (${quests.length})</h2>
+           <span class="material-symbols-outlined text-smc-magenta">menu_book</span>
+        </div>
+        <div>${rows}</div>
+      </div>
+    </div>`;
+}
+
+async function addQuest(){
+  if(!requireAdmin()) return;
+  const name = document.getElementById('quest-name').value.trim();
+  const cat = document.getElementById('quest-cat').value;
+  const xp = parseInt(document.getElementById('quest-xp').value) || 0;
+  if(!name || xp <= 0) return;
+  const row = {id: uid(), name, cat, xp};
+  const { error } = await supabase.from('quests').insert(row);
+  if(error){ toast('Gagal', 'Tidak bisa menyimpan quest.', false); console.error(error); return; }
+  quests.push(row);
+  render();
+  toast('Quest Baru', `Quest "${name}" berhasil ditambahkan!`, false);
+}
+
+async function deleteQuest(id){
+  if(!requireAdmin()) return;
+  const { error } = await supabase.from('quests').delete().eq('id', id);
+  if(error){ toast('Gagal', 'Tidak bisa menghapus quest.', false); console.error(error); return; }
+  quests = quests.filter(q => q.id !== id);
+  render();
+}
+
+/* ---------- RENDER: BERI XP ---------- */
+function renderBeri(){
+  if(!isAdmin){
+    return `<div class="glass-panel p-16 text-center italic font-bold text-smc-muted">🔒 Halaman ini khusus admin. Silakan login untuk memberi XP ke personil.</div>`;
+  }
+  if(students.length === 0){
+    return `<div class="glass-panel p-16 text-center italic font-bold text-smc-muted">Belum ada personil untuk diberi imbalan XP. Daftarkan personil terlebih dahulu!</div>`;
+  }
+
+  const studentOptions = students.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.role.toUpperCase()})</option>`).join('');
+  const questOptions = quests.map(q => `<option value="${q.id}">[${q.cat.toUpperCase()}] ${escapeHtml(q.name)} (+${q.xp} XP)</option>`).join('');
+
+  return `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Klaim Quest -->
+      <div class="glass-panel p-6 sm:p-8 relative overflow-hidden">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="material-symbols-outlined text-smc-cyan text-3xl">task_alt</span>
+          <h2 class="font-display text-2xl font-extrabold text-white">Penyelesaian Quest</h2>
+        </div>
+        <div class="space-y-6">
+          <div>
+            <label class="block text-[10px] font-bold text-smc-cyan uppercase mb-2 tracking-widest">Pilih Personil</label>
+            <select id="beri-student" class="w-full">${studentOptions}</select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-smc-cyan uppercase mb-2 tracking-widest">Quest Selesai</label>
+            <select id="beri-quest" class="w-full">${questOptions}</select>
+          </div>
+          <button class="btn-rock w-full py-4 font-extrabold text-lg" onclick="giveXpFromQuest()">KLAIM POIN XP 🚀</button>
+        </div>
+      </div>
+
+      <!-- Bonus XP Manual -->
+      <div class="glass-panel p-6 sm:p-8 relative overflow-hidden">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="material-symbols-outlined text-smc-yellow text-3xl">bolt</span>
+          <h2 class="font-display text-2xl font-extrabold text-white">Bonus XP Spesial</h2>
+        </div>
+        <div class="space-y-5">
+          <div>
+            <label class="block text-[10px] font-bold text-smc-yellow uppercase mb-2 tracking-widest">Pilih Personil</label>
+            <select id="manual-student" class="w-full">${studentOptions}</select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-smc-yellow uppercase mb-2 tracking-widest">Alasan / Catatan Bonus</label>
+            <input type="text" id="manual-label" placeholder="Contoh: Aksi Panggung Terheboh" class="w-full">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-smc-yellow uppercase mb-2 tracking-widest">Nilai Bonus XP</label>
+            <input type="number" id="manual-xp" value="15" class="w-full">
+          </div>
+          <button class="btn-secondary-rock w-full text-base border-smc-yellow text-smc-yellow hover:bg-smc-yellow/10" onclick="giveManualXp()">BERIKAN BONUS XP 🌟</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function giveXpFromQuest(){
+  if(!requireAdmin()) return;
+  const studentId = document.getElementById('beri-student').value;
+  const questId = document.getElementById('beri-quest').value;
+  const quest = quests.find(q => q.id === questId);
+  const student = students.find(s => s.id === studentId);
+  if(!quest || !student) return;
+
+  const before = getLevelInfo(totalXp(studentId)).level;
+  const row = {id: uid(), studentId, questId, questName: quest.name, xp: quest.xp, date: new Date().toISOString()};
+  const { error } = await supabase.from('logs').insert({ id: row.id, student_id: row.studentId, quest_id: row.questId, quest_name: row.questName, xp: row.xp, date: row.date });
+  if(error){ toast('Gagal', 'Tidak bisa menyimpan XP.', false); console.error(error); return; }
+  logs.push(row);
+
+  const after = getLevelInfo(totalXp(studentId)).level;
+  if(after > before){
+    toast('STAGE LEVEL UP!', `${student.name} naik ke Level ${after}! Luar biasa! 🎉`, true);
+  } else {
+    toast('XP Ditambahkan', `${student.name} mendapatkan +${quest.xp} XP!`, false);
+  }
+  render();
+}
+
+async function giveManualXp(){
+  if(!requireAdmin()) return;
+  const studentId = document.getElementById('manual-student').value;
+  const label = document.getElementById('manual-label').value.trim() || 'Bonus Spesial';
+  const xp = parseInt(document.getElementById('manual-xp').value) || 0;
+  const student = students.find(s => s.id === studentId);
+  if(!student || xp === 0) return;
+
+  const before = getLevelInfo(totalXp(studentId)).level;
+  const row = {id: uid(), studentId, questId: null, questName: label, xp, date: new Date().toISOString()};
+  const { error } = await supabase.from('logs').insert({ id: row.id, student_id: row.studentId, quest_id: row.questId, quest_name: row.questName, xp: row.xp, date: row.date });
+  if(error){ toast('Gagal', 'Tidak bisa menyimpan bonus XP.', false); console.error(error); return; }
+  logs.push(row);
+
+  const after = getLevelInfo(totalXp(studentId)).level;
+  if(after > before){
+    toast('STAGE LEVEL UP!', `${student.name} naik ke Level ${after}! 🎉`, true);
+  } else {
+    toast('Bonus XP Diterima', `${student.name} +${xp} XP (${label})`, false);
+  }
+  render();
+}
+
+/* ---------- RENDER: RIWAYAT LOG ---------- */
+function renderRiwayat(){
+  const sortedLogs = [...logs].sort((a,b) => new Date(b.date) - new Date(a.date));
+  let rows = '';
+  if(sortedLogs.length === 0){
+    rows = `<div class="text-center py-24 italic font-medium text-smc-muted">Arsip riwayat SMC masih kosong...</div>`;
+  } else {
+    sortedLogs.slice(0, 100).forEach(l => {
+      const student = students.find(s => s.id === l.studentId);
+      const name = student ? student.name : '(Mantan Personil)';
+      const d = new Date(l.date);
+      const dateStr = d.toLocaleDateString('id-ID', {day:'numeric', month:'short'}) + ' ' + d.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+
+      rows += `
+        <div class="flex items-center gap-4 sm:gap-6 p-4 sm:p-5 border-b border-slate-800/40 hover:bg-slate-800/20 transition-colors text-xs sm:text-sm">
+          <div class="w-36 sm:w-48 truncate font-bold text-white">${escapeHtml(name)}</div>
+          <div class="flex-1 text-slate-400 font-medium italic truncate">${escapeHtml(l.questName)}</div>
+          <div class="mono font-extrabold text-smc-cyan w-20 text-right">+${l.xp} XP</div>
+          <div class="text-[10px] font-semibold text-slate-500 w-28 sm:w-36 text-right uppercase">${dateStr}</div>
+          ${isAdmin ? `<button class="p-1 hover:text-rose-400 transition-colors" title="Batalkan Poin" onclick="undoLog('${l.id}')">
+            <span class="material-symbols-outlined text-base">undo</span>
+          </button>` : `<span class="w-6"></span>`}
+        </div>`;
+    });
+  }
+
+  return `
+    <div class="glass-panel overflow-hidden">
+      <div class="p-6 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-display text-2xl font-extrabold text-white">Arsip Activity Log SMC</h2>
+        <span class="material-symbols-outlined text-smc-cyan">history</span>
+      </div>
+      <div class="divide-y divide-slate-800/30">${rows}</div>
+    </div>`;
+}
+
+async function undoLog(id){
+  if(!requireAdmin()) return;
+  if(!confirm('Hapus catatan riwayat ini? Poin XP akan dikembalikan.')) return;
+  const { error } = await supabase.from('logs').delete().eq('id', id);
+  if(error){ toast('Gagal', 'Tidak bisa menghapus riwayat.', false); console.error(error); return; }
+  logs = logs.filter(l => l.id !== id);
+  render();
+}
+
+/* ---------- MAIN RENDER DISPATCHER ---------- */
+function render(){
+  const content = document.getElementById('content');
+  if(activeTab === 'dashboard') content.innerHTML = renderDashboard();
+  else if(activeTab === 'siswa') content.innerHTML = renderSiswa();
+  else if(activeTab === 'misi') content.innerHTML = renderMisi();
+  else if(activeTab === 'beri') content.innerHTML = renderBeri();
+  else if(activeTab === 'riwayat') content.innerHTML = renderRiwayat();
+}
+
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tab]');
+  if(!btn) return;
+  activeTab = btn.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b === btn));
+  render();
+});
+
+(async function init(){
+  const { data: { session } } = await supabase.auth.getSession();
+  isAdmin = !!session;
+  renderAuthZone();
+  await loadAll();
+  render();
+})();
+</script>
+</body>
+</html>
