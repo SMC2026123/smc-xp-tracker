@@ -333,12 +333,34 @@
    ============================================================ */
 const SUPABASE_URL = 'https://mkwqkyxvxdlzhhzeqcds.supabase.co/rest/v1/';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rd3FreXh2eGRsemhoemVxY2RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDY1ODMsImV4cCI6MjEwMDgyMjU4M30.3YQx4vKFlxA-fdkPJOEBXFtBjLQpxIxOpkXlncUiCeM';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let sb = null;
+let configOk = false;
+try{
+  if(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_URL.startsWith('http') && SUPABASE_URL.indexOf('ISI_') === -1 && SUPABASE_ANON_KEY.indexOf('ISI_') === -1){
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    configOk = true;
+  }
+}catch(e){
+  console.error('Supabase init error:', e);
+  configOk = false;
+}
+
+function showConfigWarning(){
+  const el = document.createElement('div');
+  el.className = 'max-w-6xl mx-auto mb-6 p-4 rounded-xl border border-rose-500/50 bg-rose-500/10 text-rose-300 text-sm font-semibold relative z-10';
+  el.innerHTML = '⚠️ Supabase belum dikonfigurasi dengan benar. Buka index.html, isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> dengan nilai asli dari dashboard Supabase Anda (Project Settings → API), lalu simpan ulang file.';
+  document.body.insertBefore(el, document.body.firstChild);
+}
 
 let isAdmin = false;
 
 function renderAuthZone(){
   const zone = document.getElementById('auth-zone');
+  if(!configOk){
+    zone.innerHTML = `<span class="px-4 py-2.5 bg-rose-500/15 border border-rose-500/40 rounded-full text-rose-300 text-xs font-bold uppercase tracking-widest">⚠️ Belum Terkonfigurasi</span>`;
+    return;
+  }
   if(isAdmin){
     zone.innerHTML = `
       <div class="flex items-center gap-2">
@@ -352,6 +374,7 @@ function renderAuthZone(){
 }
 
 function openLoginModal(){
+  if(!configOk){ alert('Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di file index.html terlebih dahulu.'); return; }
   document.getElementById('login-error').classList.add('hidden');
   document.getElementById('login-modal').classList.remove('hidden');
   document.getElementById('login-modal').classList.add('flex');
@@ -362,11 +385,12 @@ function closeLoginModal(){
 }
 
 async function doLogin(){
+  if(!configOk) return;
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
   const errEl = document.getElementById('login-error');
   errEl.classList.add('hidden');
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await sb.auth.signInWithPassword({ email, password });
   if(error){
     errEl.textContent = 'Login gagal: email atau password salah.';
     errEl.classList.remove('hidden');
@@ -376,15 +400,18 @@ async function doLogin(){
 }
 
 async function doLogout(){
-  await supabase.auth.signOut();
+  if(!configOk) return;
+  await sb.auth.signOut();
 }
 
-supabase.auth.onAuthStateChange(async (_event, session) => {
-  isAdmin = !!session;
-  renderAuthZone();
-  await loadAll();
-  render();
-});
+if(configOk){
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    isAdmin = !!session;
+    renderAuthZone();
+    await loadAll();
+    render();
+  });
+}
 
 const STORAGE_KEYS = { students: 'smc:students', quests: 'smc:quests', logs: 'smc:logs' };
 
@@ -467,15 +494,20 @@ let dashboardFilterRole = 'semua';
 function uid(){ return Math.random().toString(36).slice(2,10); }
 
 function requireAdmin(){
+  if(!configOk){ toast('Belum Terkonfigurasi', 'Isi SUPABASE_URL dan SUPABASE_ANON_KEY di index.html terlebih dahulu.', false); return false; }
   if(!isAdmin){ toast('Akses Ditolak', 'Hanya admin yang bisa melakukan aksi ini. Silakan login dulu.', false); return false; }
   return true;
 }
 
 async function loadAll(){
+  if(!configOk){
+    students = []; quests = []; logs = [];
+    return;
+  }
   const [{ data: s, error: e1 }, { data: q, error: e2 }, { data: l, error: e3 }] = await Promise.all([
-    supabase.from('students').select('*').order('name'),
-    supabase.from('quests').select('*').order('cat'),
-    supabase.from('logs').select('*')
+    sb.from('students').select('*').order('name'),
+    sb.from('quests').select('*').order('cat'),
+    sb.from('logs').select('*')
   ]);
 
   if(e1 || e2 || e3){
@@ -558,7 +590,7 @@ async function handlePhotoChange(id, inputEl){
   if(!student) return;
   try{
     const dataUrl = await compressImageFile(file);
-    const { error } = await supabase.from('students').update({ photo: dataUrl }).eq('id', id);
+    const { error } = await sb.from('students').update({ photo: dataUrl }).eq('id', id);
     if(error){ toast('Error', 'Gagal menyimpan foto ke server.', false); console.error(error); return; }
     student.photo = dataUrl;
     render();
@@ -750,7 +782,7 @@ async function addSingleStudent(){
   const role = selectRole.value;
   if(!name) return;
   const row = {id: uid(), name, role};
-  const { error } = await supabase.from('students').insert(row);
+  const { error } = await sb.from('students').insert(row);
   if(error){ toast('Gagal', 'Tidak bisa menyimpan personil.', false); console.error(error); return; }
   students.push(row);
   inputName.value = '';
@@ -765,7 +797,7 @@ async function addBulkStudents(){
   const names = ta.value.split('\n').map(n => n.trim()).filter(Boolean);
   if(names.length === 0) return;
   const rows = names.map(name => ({id: uid(), name, role}));
-  const { error } = await supabase.from('students').insert(rows);
+  const { error } = await sb.from('students').insert(rows);
   if(error){ toast('Gagal', 'Tidak bisa menyimpan personil massal.', false); console.error(error); return; }
   students.push(...rows);
   ta.value = '';
@@ -776,7 +808,7 @@ async function addBulkStudents(){
 async function deleteStudent(id){
   if(!requireAdmin()) return;
   if(!confirm('Hapus personil ini dari SMC? Semua riwayat XP akan terhapus.')) return;
-  const { error } = await supabase.from('students').delete().eq('id', id);
+  const { error } = await sb.from('students').delete().eq('id', id);
   if(error){ toast('Gagal', 'Tidak bisa menghapus personil.', false); console.error(error); return; }
   students = students.filter(s => s.id !== id);
   logs = logs.filter(l => l.studentId !== id);
@@ -876,7 +908,7 @@ async function addQuest(){
   const xp = parseInt(document.getElementById('quest-xp').value) || 0;
   if(!name || xp <= 0) return;
   const row = {id: uid(), name, cat, xp};
-  const { error } = await supabase.from('quests').insert(row);
+  const { error } = await sb.from('quests').insert(row);
   if(error){ toast('Gagal', 'Tidak bisa menyimpan quest.', false); console.error(error); return; }
   quests.push(row);
   render();
@@ -885,7 +917,7 @@ async function addQuest(){
 
 async function deleteQuest(id){
   if(!requireAdmin()) return;
-  const { error } = await supabase.from('quests').delete().eq('id', id);
+  const { error } = await sb.from('quests').delete().eq('id', id);
   if(error){ toast('Gagal', 'Tidak bisa menghapus quest.', false); console.error(error); return; }
   quests = quests.filter(q => q.id !== id);
   render();
@@ -959,7 +991,7 @@ async function giveXpFromQuest(){
 
   const before = getLevelInfo(totalXp(studentId)).level;
   const row = {id: uid(), studentId, questId, questName: quest.name, xp: quest.xp, date: new Date().toISOString()};
-  const { error } = await supabase.from('logs').insert({ id: row.id, student_id: row.studentId, quest_id: row.questId, quest_name: row.questName, xp: row.xp, date: row.date });
+  const { error } = await sb.from('logs').insert({ id: row.id, student_id: row.studentId, quest_id: row.questId, quest_name: row.questName, xp: row.xp, date: row.date });
   if(error){ toast('Gagal', 'Tidak bisa menyimpan XP.', false); console.error(error); return; }
   logs.push(row);
 
@@ -982,7 +1014,7 @@ async function giveManualXp(){
 
   const before = getLevelInfo(totalXp(studentId)).level;
   const row = {id: uid(), studentId, questId: null, questName: label, xp, date: new Date().toISOString()};
-  const { error } = await supabase.from('logs').insert({ id: row.id, student_id: row.studentId, quest_id: row.questId, quest_name: row.questName, xp: row.xp, date: row.date });
+  const { error } = await sb.from('logs').insert({ id: row.id, student_id: row.studentId, quest_id: row.questId, quest_name: row.questName, xp: row.xp, date: row.date });
   if(error){ toast('Gagal', 'Tidak bisa menyimpan bonus XP.', false); console.error(error); return; }
   logs.push(row);
 
@@ -1034,7 +1066,7 @@ function renderRiwayat(){
 async function undoLog(id){
   if(!requireAdmin()) return;
   if(!confirm('Hapus catatan riwayat ini? Poin XP akan dikembalikan.')) return;
-  const { error } = await supabase.from('logs').delete().eq('id', id);
+  const { error } = await sb.from('logs').delete().eq('id', id);
   if(error){ toast('Gagal', 'Tidak bisa menghapus riwayat.', false); console.error(error); return; }
   logs = logs.filter(l => l.id !== id);
   render();
@@ -1059,8 +1091,18 @@ document.getElementById('tabs').addEventListener('click', (e) => {
 });
 
 (async function init(){
-  const { data: { session } } = await supabase.auth.getSession();
-  isAdmin = !!session;
+  if(!configOk){
+    showConfigWarning();
+    renderAuthZone();
+    render();
+    return;
+  }
+  try{
+    const { data: { session } } = await sb.auth.getSession();
+    isAdmin = !!session;
+  }catch(e){
+    console.error('Gagal cek sesi login:', e);
+  }
   renderAuthZone();
   await loadAll();
   render();
