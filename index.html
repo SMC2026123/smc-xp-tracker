@@ -331,8 +331,12 @@
    KONFIGURASI SUPABASE — ISI DENGAN DATA PROJECT ANDA SENDIRI
    (Project Settings > API di dashboard Supabase)
    ============================================================ */
-const SUPABASE_URL = 'https://mkwqkyxvxdlzhhzeqcds.supabase.co/rest/v1/';
+const SUPABASE_URL_RAW = 'https://mkwqkyxvxdlzhhzeqcds.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rd3FreXh2eGRsemhoemVxY2RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDY1ODMsImV4cCI6MjEwMDgyMjU4M30.3YQx4vKFlxA-fdkPJOEBXFtBjLQpxIxOpkXlncUiCeM';
+
+// Membersihkan URL otomatis kalau tidak sengaja ikut ter-copy embel-embel
+// seperti "/rest/v1" atau garis miring di akhir — cukup Project URL polos yang dipakai.
+const SUPABASE_URL = (SUPABASE_URL_RAW || '').trim().replace(/\/rest\/v1.*$/i, '').replace(/\/+$/, '');
 
 let sb = null;
 let configOk = false;
