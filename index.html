@@ -331,8 +331,8 @@
    KONFIGURASI SUPABASE — ISI DENGAN DATA PROJECT ANDA SENDIRI
    (Project Settings > API di dashboard Supabase)
    ============================================================ */
-const SUPABASE_URL = https://mkwqkyxvxdlzhhzeqcds.supabase.co/rest/v1/;
-const SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rd3FreXh2eGRsemhoemVxY2RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDY1ODMsImV4cCI6MjEwMDgyMjU4M30.3YQx4vKFlxA-fdkPJOEBXFtBjLQpxIxOpkXlncUiCeM;
+const SUPABASE_URL = 'https://mkwqkyxvxdlzhhzeqcds.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rd3FreXh2eGRsemhoemVxY2RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDY1ODMsImV4cCI6MjEwMDgyMjU4M30.3YQx4vKFlxA-fdkPJOEBXFtBjLQpxIxOpkXlncUiCeM';
 
 let sb = null;
 let configOk = false;
@@ -511,8 +511,9 @@ async function loadAll(){
   ]);
 
   if(e1 || e2 || e3){
-    toast('Koneksi Gagal', 'Tidak bisa memuat data dari server. Cek konfigurasi Supabase.', false);
-    console.error(e1, e2, e3);
+    const detail = (e1 && e1.message) || (e2 && e2.message) || (e3 && e3.message) || 'Tidak diketahui';
+    toast('Koneksi Gagal', detail, false);
+    console.error('Supabase load error:', {e1, e2, e3});
     students = []; quests = []; logs = [];
     return;
   }
